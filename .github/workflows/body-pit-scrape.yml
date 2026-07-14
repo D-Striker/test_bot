@@ -1,9 +1,7 @@
 name: Scrape Body-Pit product images
 
 on:
-  push:
-    paths:
-      - '.github/workflows/body-pit-scrape.yml'
+  pull_request:
   workflow_dispatch:
 
 permissions:

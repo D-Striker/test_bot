@@ -1,9 +1,7 @@
 name: Scrape Body-Pit product images
 
 on:
-  push:
-    paths:
-      - '.github/workflows/body-pit-scrape.yml'
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -12,7 +10,7 @@ permissions:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,7 +31,11 @@ jobs:
           import base64, gzip
           from pathlib import Path
           data = Path('scrape_body_pit.py.gz.b64').read_text().strip()
-          Path('scrape_body_pit.py').write_bytes(gzip.decompress(base64.b64decode(data)))
+          path = Path('scrape_body_pit.py')
+          path.write_bytes(gzip.decompress(base64.b64decode(data)))
+          text = path.read_text()
+          text = text.replace('crawl_limit = 900 if len(product_urls) < 300 else 350', 'crawl_limit = 0')
+          path.write_text(text)
           PY
 
       - name: Scrape and convert images
@@ -43,7 +45,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: body-pit-products-webp
+          name: body-pit-products-webp-fast
           path: |
             body-pit-products-webp.zip
             output/REPORT.md

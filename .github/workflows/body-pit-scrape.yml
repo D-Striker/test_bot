@@ -1,0 +1,52 @@
+name: Scrape Body-Pit product images
+
+on:
+  push:
+    paths:
+      - '.github/workflows/body-pit-scrape.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 lxml pillow rapidfuzz unidecode
+
+      - name: Decode scraper
+        run: |
+          python - <<'PY'
+          import base64, gzip
+          from pathlib import Path
+          data = Path('scrape_body_pit.py.gz.b64').read_text().strip()
+          Path('scrape_body_pit.py').write_bytes(gzip.decompress(base64.b64decode(data)))
+          PY
+
+      - name: Scrape and convert images
+        run: python scrape_body_pit.py
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: body-pit-products-webp
+          path: |
+            body-pit-products-webp.zip
+            output/REPORT.md
+            output/report.csv
+          if-no-files-found: error
+          retention-days: 7
